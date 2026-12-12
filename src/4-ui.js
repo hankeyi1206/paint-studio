@@ -16,7 +16,7 @@ $$('.ib.tool').forEach(b => b.addEventListener('click', () => {
 
 /* ---------------- 侧边滑条 ---------------- */
 const sizeToV = s => Math.pow((s-1)/499, 1/2.2), vToSize = v => Math.max(1, Math.round((1 + 499*Math.pow(v, 2.2))*10)/10);
-function sliderTarget(){ return PAINT_TOOLS.includes(S.tool) ? TS() : S.tools.brush; }
+function sliderTarget(){ return S.tools[S.tool] || S.tools.brush; }
 function updSliders(){
   const t = sliderTarget(); const sv = sizeToV(t.size);
   $('#sSize .fill').style.height = (sv*100)+'%'; $('#sSize .lbl').textContent = t.size >= 10 ? Math.round(t.size) : t.size.toFixed(1);
@@ -49,34 +49,47 @@ $('#bGallery').onclick = () => openGallery();
 /* ---------------- 笔刷面板 ---------------- */
 function brushPreview(cv, id){
   const w = cv.width, h = cv.height, x = cv.getContext('2d'), bp = brushParams(id); x.clearRect(0,0,w,h);
-  const tip = bp.tip === 'square' ? null : tinted(bp.tip, '#ffffff'), base = Math.min(h*.42, bp.tip==='square'?6:h*.4);
-  let last = null;
-  for (let i = 0; i <= 120; i++){
-    const t = i/120, px = 10 + t*(w-20), py = h/2 + Math.sin(t*Math.PI*2)*h*.22, pr = Math.sin(t*Math.PI);
-    let sz = base*(1 - bp.pSize + bp.pSize*pr); if (bp.taper) sz *= clamp(.12 + t*4, .12, 1);
-    const a = bp.flow*(1-bp.pOpac+bp.pOpac*pr);
-    if (last && Math.hypot(px-last[0], py-last[1]) < Math.max(.8, sz*bp.spacing)) continue; last = [px,py];
-    if (!tip){ x.fillStyle='#fff'; x.fillRect(Math.round(px), Math.round(py), 4, 4); continue; }
-    x.globalAlpha = Math.min(1, a*1.3); if (bp.rot){ x.save(); x.translate(px,py); x.rotate(Math.random()*6.28); x.drawImage(tip,-sz/2,-sz/2,sz,sz); x.restore(); } else x.drawImage(tip, px-sz/2, py-sz/2, sz, sz);
+  const base = bp.tip === 'square' ? 5 : Math.min(h*.5, Math.max(h*.22, Math.min(bp.size, 60)*.9));
+  const col = bp.preview || '#ffffff'; let last = null, len = 0;
+  for (let i = 0; i <= 160; i++){
+    const t = i/160, px = 12 + t*(w-24), py = h/2 + Math.sin(t*Math.PI*2)*h*.2, pr = .25 + .75*Math.sin(t*Math.PI);
+    const dir = Math.atan2(Math.cos(t*Math.PI*2)*h*.2*Math.PI*2, w-24);
+    const {sz, a} = dabParams(bp, base, pr, t*200);
+    if (last){ const d = Math.hypot(px-last[0], py-last[1]); if (d < Math.max(.7, sz*bp.spacing*(bp.neon?.6:1))) continue; len += d; } last = [px,py];
+    let qx = px, qy = py; if (bp.scatter){ qx += (Math.random()-.5)*2*bp.scatter*sz*.5; qy += (Math.random()-.5)*2*bp.scatter*sz*.5; }
+    stampInto(x, bp, qx, qy, sz, Math.min(1, a*1.4), col, dir, len*3, false);
   }
   x.globalAlpha = 1;
 }
 function renderBrushPanel(){
   const t = S.tool, ts = TS();
   $('#pBrushTitle').textContent = {brush:'画笔库', eraser:'橡皮擦笔刷', smudge:'涂抹笔刷'}[t] || '画笔库';
+  let cats = $('#brushCats');
+  if (!cats){ cats = document.createElement('div'); cats.id = 'brushCats'; cats.className = 'chips brush-cats'; $('#brushList').before(cats);
+    const add = document.createElement('div'); add.className = 'chips'; add.id = 'brushTools'; add.innerHTML = '<button class="chip" id="bImportTip">＋ 用图片做笔刷</button><button class="chip hidden" id="bDelTip">删除这个自定义笔刷</button><button class="chip" id="bResetBrush">恢复默认参数</button>'; $('#brushList').after(add);
+    $('#bImportTip').onclick = () => importCustomBrush();
+    $('#bDelTip').onclick = () => deleteCustomBrush(TS().brush);
+    $('#bResetBrush').onclick = () => { delete S.bset[TS().brush]; savePrefs(); renderBrushPanel(); toast('已恢复默认'); };
+  }
+  if (!S.brushCat) S.brushCat = (BR[ts.brush] || {}).cat || 'ink';
+  cats.innerHTML = BRUSH_CATS.map(([k,n]) => `<button class="chip${S.brushCat===k?' on':''}" data-bc="${k}">${n}</button>`).join('');
+  cats.querySelectorAll('[data-bc]').forEach(b => b.onclick = () => { S.brushCat = b.dataset.bc; renderBrushPanel(); });
   const list = $('#brushList'); list.innerHTML = '';
-  for (const b of BRUSHES){
+  const shown = BRUSHES.filter(b => b.cat === S.brushCat);
+  if (!shown.length) list.innerHTML = '<p class="muted" style="grid-column:1/-1;margin:10px 0">还没有自定义笔刷。导入一张图片（黑色部分会变成笔尖），就能做出独一无二的笔刷。</p>';
+  for (const b of shown){
     const it = document.createElement('button'); it.className = 'brush-item' + (ts.brush === b.id ? ' on' : '');
     const cv = newCanvas(260, 76); it.appendChild(cv); const sp = document.createElement('span'); sp.textContent = b.name; it.appendChild(sp);
     brushPreview(cv, b.id);
     it.onclick = () => { ts.brush = b.id; if (t === 'brush'){ ts.size = (S.bset[b.id]?.size) || b.size; ts.opacity = (S.bset[b.id]?.lastOpacity) ?? (b.opacity || 1); } updSliders(); savePrefs(); renderBrushPanel(); };
     list.appendChild(it);
   }
+  $('#bDelTip').classList.toggle('hidden', !String(ts.brush).startsWith('c_'));
   const bp = brushParams(ts.brush);
   const bind = (id, key, fmt, target) => { const r = $('#r'+id), v = $('#v'+id); const get = () => target ? target[key] : bp[key];
     r.value = get(); v.textContent = fmt(+r.value);
     r.oninput = () => { const val = +r.value; if (target) target[key] = val; else { S.bset[ts.brush] = Object.assign(S.bset[ts.brush]||{}, {[key]:val}); } v.textContent = fmt(val); savePrefs(); };
-    r.onchange = () => { if (!target) list.querySelectorAll('canvas').forEach((c,i) => { if (BRUSHES[i].id === ts.brush) brushPreview(c, ts.brush); }); }; };
+    r.onchange = () => { if (!target) list.querySelectorAll('canvas').forEach((c,i) => { if (shown[i] && shown[i].id === ts.brush) brushPreview(c, ts.brush); }); }; };
   const pct = v => Math.round(v*100)+'%';
   bind('Smooth','smoothing',pct,S); bind('Spacing','spacing',pct); bind('Flow','flow',pct); bind('PSize','pSize',pct); bind('POpac','pOpac',pct); bind('Taper','taper',pct);
   $('#smudgeRow').classList.toggle('hidden', t !== 'smudge'); if (t === 'smudge'){ S.tools.smudge.strength ??= .6; bind('Strength','strength',pct,S.tools.smudge); }

@@ -56,6 +56,18 @@ function makeTip(kind){
     case 'square': x.fillStyle='#fff'; x.fillRect(0,0,N,N); break;
     case 'flat': x.fillStyle='#fff'; x.translate(R,R); x.rotate(-Math.PI/4); x.beginPath(); x.ellipse(0,0,R-2,R*.2,0,0,Math.PI*2); x.fill(); break;
     case 'star': { x.fillStyle='#fff'; x.beginPath(); for(let i=0;i<10;i++){ const r = i%2? R*.42 : R-2, a = -Math.PI/2 + i*Math.PI/5; x.lineTo(R+r*Math.cos(a), R+r*Math.sin(a)); } x.closePath(); x.fill(); break; }
+    case 'heart': x.fillStyle='#fff'; x.beginPath(); x.moveTo(R, N*.86); x.bezierCurveTo(N*.05, N*.5, N*.12, N*.1, R, N*.3); x.bezierCurveTo(N*.88, N*.1, N*.95, N*.5, R, N*.86); x.fill(); break;
+    case 'leaf': { x.fillStyle='#fff'; x.translate(R,R); x.beginPath(); x.moveTo(-R+6,0); x.quadraticCurveTo(0,-R*.62,R-4,0); x.quadraticCurveTo(0,R*.62,-R+6,0); x.fill();
+      x.globalCompositeOperation='destination-out'; x.strokeStyle='#000'; x.lineWidth=2.2; x.beginPath(); x.moveTo(-R+10,0); x.lineTo(R-10,0); for(let i=-3;i<=3;i++){ x.moveTo(i*R*.22,0); x.lineTo(i*R*.22+R*.2,-R*.25); x.moveTo(i*R*.22,0); x.lineTo(i*R*.22+R*.2,R*.25);} x.stroke(); break; }
+    case 'grass': { x.fillStyle='#fff'; for (let k=0;k<9;k++){ const bx = R + (rnd()-.5)*R*.9, lean = (rnd()-.5)*R*.9, h = N*(.45+.5*rnd()), w = 3+rnd()*4; x.globalAlpha=.7+.3*rnd(); x.beginPath(); x.moveTo(bx-w, N-1); x.quadraticCurveTo(bx+lean*.3, N-h*.5, bx+lean, N-h); x.quadraticCurveTo(bx+lean*.3+1, N-h*.5, bx+w, N-1); x.fill(); } break; }
+    case 'cloud': { for (let k=0;k<9;k++){ const cx = R + (rnd()-.5)*R*.9, cy = R + (rnd()-.5)*R*.6, r = R*(.25+.25*rnd()); const g = x.createRadialGradient(cx,cy,0,cx,cy,r); g.addColorStop(0,'rgba(255,255,255,.9)'); g.addColorStop(.6,'rgba(255,255,255,.55)'); g.addColorStop(1,'rgba(255,255,255,0)'); x.fillStyle=g; x.fillRect(0,0,N,N); } break; }
+    case 'bokeh': { const g = x.createRadialGradient(R,R,0,R,R,R); g.addColorStop(0,'rgba(255,255,255,.35)'); g.addColorStop(.78,'rgba(255,255,255,.5)'); g.addColorStop(.9,'rgba(255,255,255,.95)'); g.addColorStop(1,'rgba(255,255,255,0)'); x.fillStyle=g; x.fillRect(0,0,N,N); break; }
+    case 'sparkle': { radial([[0,1],[.1,.6],[.35,.08],[1,0]]); x.fillStyle='#fff'; x.beginPath(); x.moveTo(R,2); x.quadraticCurveTo(R,R,N-2,R); x.quadraticCurveTo(R,R,R,N-2); x.quadraticCurveTo(R,R,2,R); x.quadraticCurveTo(R,R,R,2); x.fill(); break; }
+    case 'snow': { x.strokeStyle='#fff'; x.lineCap='round'; x.lineWidth=5; x.translate(R,R); for (let k=0;k<6;k++){ x.rotate(Math.PI/3); x.beginPath(); x.moveTo(0,0); x.lineTo(0,-R+6); x.moveTo(0,-R*.5); x.lineTo(-R*.22,-R*.72); x.moveTo(0,-R*.5); x.lineTo(R*.22,-R*.72); x.stroke(); } break; }
+    case 'hair': { x.strokeStyle='#fff'; x.lineCap='round'; for (let k=0;k<16;k++){ const y0 = R + (rnd()-.5)*N*.8; x.globalAlpha=.4+.6*rnd(); x.lineWidth=1+rnd()*1.6; x.beginPath(); x.moveTo(4+rnd()*R*.5, y0); x.lineTo(N-4-rnd()*R*.5, y0+(rnd()-.5)*6); x.stroke(); } break; }
+    case 'dry': { const img = x.createImageData(N,N), d = img.data, rows = []; for (let j=0;j<N;j++) rows.push(rnd()); 
+      for (let j=0;j<N;j++) for (let i=0;i<N;i++){ const dx=(i-R+.5)/(R*.32), dy=(j-R+.5)/R, r=dx*dx+dy*dy; let a = r<1 ? (rows[j] > .22 ? .55+.45*rows[j] : .05) * (r<.7?1:(1-r)/.3) : 0; const q=(j*N+i)*4; d[q]=d[q+1]=d[q+2]=255; d[q+3]=a*255; }
+      x.putImageData(img,0,0); break; }
     default: {
       const img = x.createImageData(N,N), d = img.data;
       for (let j=0;j<N;j++) for (let i=0;i<N;i++){
@@ -66,6 +78,7 @@ function makeTip(kind){
         else if (kind==='wet'){ if (r<1){ a = .35 + .55*Math.pow(r,3); a *= r<.92?1:(1-r)/.08; a *= .8+.2*rnd(); } }
         else if (kind==='bristle'){ a = 0; }
         else if (kind==='spray'){ a = 0; }
+        else if (kind==='charcoal'){ const dx2=(i-R+.5)/R, dy2=(j-R+.5)/(R*.55), r2=dx2*dx2+dy2*dy2; a = r2<1 && rnd() > .35 ? (.5+.5*rnd())*(r2<.6?1:(1-r2)/.4) : 0; }
         d[(j*N+i)*4] = d[(j*N+i)*4+1] = d[(j*N+i)*4+2] = 255; d[(j*N+i)*4+3] = Math.round(clamp(a,0,1)*255);
       }
       x.putImageData(img,0,0);
@@ -79,7 +92,7 @@ const tintCache = new Map();
 function tinted(kind, color){
   const key = kind + color; let c = tintCache.get(key); if (c) return c;
   c = copyCanvas(makeTip(kind)); const x = c.getContext('2d'); x.globalCompositeOperation = 'source-in'; x.fillStyle = color; x.fillRect(0,0,c.width,c.height);
-  if (tintCache.size > 40) tintCache.delete(tintCache.keys().next().value);
+  if (tintCache.size > 240) tintCache.delete(tintCache.keys().next().value);
   tintCache.set(key, c); return c;
 }
 
@@ -106,7 +119,7 @@ function strokeBegin(p){
   if (!L.visible) { toast('图层已隐藏'); return false; }
   if (L.locked) { toast('图层已锁定'); return false; }
   const ts = TS(), bp = brushParams(ts.brush);
-  ST = {tool:S.tool, L, bp, size:ts.size, opacity:ts.opacity, strength:ts.strength||.6, color:S.color, nextD:0, len:0, bbox:null, t0:now(), last:{...p}, sm:{...p}, moved:0, lenBase:0};
+  ST = {tool:S.tool, L, bp, size:ts.size, opacity:ts.opacity, strength:ts.strength||.6, color:S.color, nextD:0, len:0, bbox:null, t0:now(), last:{...p}, sm:{...p}, moved:0, lenBase:0, p0:{...p}, raw:[{...p}]};
   snapLayer(L);
   if (ST.tool === 'smudge'){
     const d = Math.max(2, Math.ceil(ST.size)); ST.sbuf = newCanvas(d,d); ST.sbx = ST.sbuf.getContext('2d'); ST.mask = newCanvas(d,d); ST.mx = ST.mask.getContext('2d'); ST.first = true;
@@ -114,7 +127,6 @@ function strokeBegin(p){
   } else {
     strokeCtx.setTransform(1,0,0,1,0,0); strokeCtx.globalAlpha = 1; strokeCtx.globalCompositeOperation='source-over';
     strokeCtx.clearRect(0,0,D.w,D.h); strokeCtx.save(); clipToSel(strokeCtx);
-    ST.tint = bp.tip === 'square' ? null : tinted(bp.tip, ST.tool==='eraser' ? '#000000' : ST.color);
     live.layer = L; live.alpha = ST.opacity;
     live.mode = ST.tool === 'eraser' ? 'destination-out' : (L.alphaLock ? 'source-atop' : 'source-over');
   }
@@ -122,26 +134,50 @@ function strokeBegin(p){
   return true;
 }
 function growBox(x0,y0,x1,y1){ const b = ST.bbox; if (!b) ST.bbox = {x0,y0,x1,y1}; else { if(x0<b.x0)b.x0=x0; if(y0<b.y0)b.y0=y0; if(x1>b.x1)b.x1=x1; if(y1>b.y1)b.y1=y1; } }
-function stampAt(x, y, pr){
-  const bp = ST.bp;
-  let sz = ST.size * (1 - bp.pSize + bp.pSize*pr);
-  if (bp.taper > 0){ const tl = ST.size*bp.taper*5 + 2; sz *= clamp(.12 + .88*ST.len/tl, .12, 1); }
+function dabParams(bp, base, pr, len){
+  let sz = base * (1 - bp.pSize + bp.pSize*pr);
+  if (bp.taper > 0){ const tl = base*bp.taper*5 + 2; sz *= clamp(.12 + .88*len/tl, .12, 1); }
   if (bp.sizeJit) sz *= 1 - bp.sizeJit*Math.random();
   let a = bp.flow * (1 - bp.pOpac + bp.pOpac*pr);
   if (sz < .6){ a *= sz/.6; sz = .6; }
-  if (bp.scatter){ x += (Math.random()-.5)*2*bp.scatter*sz; y += (Math.random()-.5)*2*bp.scatter*sz; }
-  const pts = symPoints(x, y), half = sz/2 + 1;
+  return {sz, a};
+}
+const toneCache = new Map();
+function tonePattern(c, color){
+  const key = color + (c === strokeCtx ? 's' : 'o'); let p = toneCache.get(key); if (p && p.ctx === c) return p.pat;
+  const t = newCanvas(8,8), x = t.getContext('2d'); x.fillStyle = color; x.beginPath(); x.arc(2,2,1.6,0,7); x.arc(6,6,1.6,0,7); x.fill();
+  const pat = c.createPattern(t, 'repeat'); toneCache.set(key, {ctx:c, pat}); return pat;
+}
+function mixHex(c1, c2, t){ const a = hexToRgb(c1), b = hexToRgb(c2); return rgbToHex(a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t, a[2]+(b[2]-a[2])*t); }
+function drawTipAt(c, tip, px, py, sz, a, ang){
+  c.globalAlpha = clamp(a, 0, 1);
+  if (ang){ c.save(); c.translate(px,py); c.rotate(ang); c.drawImage(tip, -sz/2, -sz/2, sz, sz); c.restore(); }
+  else c.drawImage(tip, px-sz/2, py-sz/2, sz, sz);
+}
+function stampInto(c, bp, px, py, sz, a, color, dir, len, eraser){
+  if (bp.tip === 'square'){
+    const n = Math.max(1, Math.round(sz)); c.globalAlpha = 1; c.fillStyle = eraser ? '#000' : color;
+    c.fillRect(Math.floor(px - n/2 + .5), Math.floor(py - n/2 + .5), n, n); return;
+  }
+  let col = eraser ? '#000000' : color;
+  if (bp.tip === 'tone'){ c.globalAlpha = clamp(a,0,1); c.fillStyle = tonePattern(c, col); c.beginPath(); c.arc(px, py, sz/2, 0, Math.PI*2); c.fill(); return; }
+  if (!eraser && bp.hueCycle){ col = rgbToHex(...hsvToRgb(Math.round((len*bp.hueCycle)%360/3)*3, .78, 1)); }
+  if (!eraser && bp.hueJit){ const h = rgbToHsv(...hexToRgb(col)); const hh = (Math.round((h.h + (Math.random()-.5)*2*bp.hueJit)/4)*4 + 360) % 360, vv = clamp(Math.round((h.v*(1 + (Math.random()-.5)*.35))*12)/12, 0, 1); col = rgbToHex(...hsvToRgb(hh, h.s, vv)); }
+  const ang = bp.dir ? dir + (bp.rot ? (Math.random()-.5)*.5 : 0) : (bp.rot ? Math.random()*Math.PI*2 : 0);
+  if (bp.neon && !eraser){
+    drawTipAt(c, tinted('soft', col), px, py, sz*2.6, a*.1, 0);
+    drawTipAt(c, tinted('hard', mixHex(col, '#ffffff', .7)), px, py, sz*.45, a, 0); return;
+  }
+  drawTipAt(c, tinted(bp.tip, col), px, py, sz, a, ang);
+}
+function stampAt(x, y, pr){
+  const bp = ST.bp;
   if (ST.tool === 'smudge'){ smudgeAt(x, y, pr); return; }
-  const c = strokeCtx;
+  const {sz, a} = dabParams(bp, ST.size, pr, ST.len);
+  if (bp.scatter){ x += (Math.random()-.5)*2*bp.scatter*sz; y += (Math.random()-.5)*2*bp.scatter*sz; }
+  const pts = symPoints(x, y), half = (bp.neon ? sz*1.35 : sz/2) + 1;
   for (const [px,py] of pts){
-    if (bp.tip === 'square'){
-      const n = Math.max(1, Math.round(sz)); c.globalAlpha = 1; c.fillStyle = ST.tool==='eraser' ? '#000' : ST.color;
-      const rx = Math.floor(px - n/2 + .5), ry = Math.floor(py - n/2 + .5); c.fillRect(rx, ry, n, n);
-    } else {
-      c.globalAlpha = a;
-      if (bp.rot){ c.save(); c.translate(px,py); c.rotate(Math.random()*Math.PI*2); c.drawImage(ST.tint, -sz/2, -sz/2, sz, sz); c.restore(); }
-      else c.drawImage(ST.tint, px-sz/2, py-sz/2, sz, sz);
-    }
+    stampInto(strokeCtx, bp, px, py, sz, a, ST.color, ST.dir || 0, ST.len, ST.tool === 'eraser');
     growBox(px-half, py-half, px+half, py+half);
   }
   if (ST.bbox) requestRender(ST.bbox);
@@ -159,19 +195,21 @@ function smudgeAt(x, y, pr){
 }
 function strokeSeg(a, b){
   const dx = b.x-a.x, dy = b.y-a.y, dist = Math.hypot(dx,dy); if (dist < 1e-3) return;
-  const bp = ST.bp;
+  const bp = ST.bp; ST.dir = Math.atan2(dy, dx);
   let d = ST.nextD;
   while (d <= dist){
     const t = d/dist, pr = a.pr + (b.pr-a.pr)*t;
     ST.len = ST.lenBase + d;
     stampAt(a.x+dx*t, a.y+dy*t, pr);
     const sz = ST.size * (1 - bp.pSize + bp.pSize*pr);
-    d += bp.tip === 'square' ? Math.max(1, Math.round(ST.size)*.5) : Math.max(.5, sz*bp.spacing);
+    d += bp.tip === 'square' ? Math.max(1, Math.round(ST.size)*.5) : Math.max(.5, sz*bp.spacing*(bp.neon?.6:1));
   }
   ST.nextD = d - dist; ST.lenBase = (ST.lenBase||0) + dist;
 }
 function strokeMove(p){
   if (!ST) return;
+  if (ST.quick){ quickShapeMove(p); return; }
+  p = guideConstrain(p); ST.raw.push(p); quickShapeArm(p);
   ST.lenBase = ST.lenBase || 0;
   const k = 1 - S.smoothing*.93;
   const sm = ST.sm, prev = {...sm};
@@ -182,7 +220,8 @@ function strokeMove(p){
 function strokeEnd(){
   if (!ST) return;
   // 追上最后的笔尖位置
-  if (ST.target && S.smoothing > 0){ const sm = ST.sm, t = ST.target; let guard = 0;
+  clearTimeout(ST.qsT);
+  if (ST.target && S.smoothing > 0 && !ST.quick){ const sm = ST.sm, t = ST.target; let guard = 0;
     while (Math.hypot(t.x-sm.x, t.y-sm.y) > .5 && guard++ < 60){ const prev = {...sm}; sm.x += (t.x-sm.x)*.35; sm.y += (t.y-sm.y)*.35; strokeSeg(prev, sm); } }
   const L = ST.L;
   if (ST.tool === 'smudge'){ L.ctx.restore(); }
@@ -197,7 +236,7 @@ function strokeEnd(){
   ST = null;
 }
 function strokeAbort(){
-  if (!ST) return; const L = ST.L, r = rectInt(ST.bbox);
+  if (!ST) return; clearTimeout(ST.qsT); const L = ST.L, r = rectInt(ST.bbox);
   if (ST.tool === 'smudge'){ L.ctx.restore(); if (r){ L.ctx.clearRect(r.x,r.y,r.w,r.h); L.ctx.drawImage(snapC, r.x,r.y,r.w,r.h, r.x,r.y,r.w,r.h); } }
   else { strokeCtx.restore(); live.layer = null; }
   requestRender(ST.bbox || FULL()); ST = null;

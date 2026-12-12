@@ -157,3 +157,18 @@ input[type=range]::-moz-range-track{height:4px;background:rgba(255,255,255,.15)}
 .ref-bar button{padding:3px 8px;border-radius:7px;background:rgba(255,255,255,.08);font-size:12px}
 .refwin img{display:block;width:100%;pointer-events:none}
 .ref-resize{position:absolute;right:0;bottom:0;width:26px;height:26px;background:linear-gradient(135deg,transparent 50%,rgba(255,255,255,.35) 50%);touch-action:none}
+.chips.brush-cats{flex-wrap:nowrap;overflow-x:auto;margin:0 0 10px;scrollbar-width:none}
+.chips.brush-cats::-webkit-scrollbar{display:none}
+#brushTools{margin-top:10px}
+.progress{height:8px;border-radius:4px;background:rgba(255,255,255,.1);overflow:hidden;margin-top:12px}
+.progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--acc),var(--acc2))}
+.tb-left{min-width:0;flex:1 1 auto}
+.tb-right{flex:none}
+@media (max-width:560px){.ib{width:36px;height:36px}.ib svg{width:20px;height:20px}.color-btn{width:36px;height:36px}.vslider{height:110px}.vslider{width:26px}}
+@media (max-width:560px){
+  .topbar{flex-wrap:wrap;row-gap:2px}
+  .tb-right{order:1;width:100%;justify-content:space-between}
+  .tb-left{order:2;flex-basis:100%}
+  .panel{top:calc(var(--sat) + 100px);max-height:calc(100% - var(--sat) - var(--sab) - 116px)}
+  .bubble{top:calc(var(--sat) + 110px)}
+}

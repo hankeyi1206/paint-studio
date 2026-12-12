@@ -28,6 +28,9 @@ const IC = {
   copy:'<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16V5a1 1 0 0 1 1-1h11"/>',
   merge:'<path d="M12 3v12M7 10l5 5 5-5M4 21h16"/>',
   trash:'<path d="M3 6h18M8 6V4h8v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6"/>',
+  liq:'<path d="M3 12c3-6 6 6 9 0s6 6 9 0"/><path d="M3 18c3-6 6 6 9 0s6 6 9 0" opacity=".5"/><path d="M3 6c3-6 6 6 9 0s6 6 9 0" opacity=".5"/>',
+  grad:'<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M7 3v18M11 3v18" opacity=".7"/><path d="M15 3v18" opacity=".4"/><path d="M18.5 3v18" opacity=".2"/>',
+  persp:'<path d="M2 20 12 6l10 14"/><path d="M12 6v14M6.5 20 12 6M17.5 20 12 6" opacity=".5"/><path d="M2 20h20"/>',
   eye:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
   eyeoff:'<path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3 3.9M6.6 6.6A17 17 0 0 0 2 12s3.5 7 10 7a10 10 0 0 0 5.4-1.6"/>',
 };
@@ -57,24 +60,42 @@ const BLENDS = [
   ['hue','色相','hue '],['saturation','饱和度','sat '],['color','颜色','colr'],['luminosity','明度','lum '],['lighter','线性减淡（添加）','lddg'],
 ];
 
+const BRUSH_CATS = [['sketch','素描'],['ink','墨水'],['paint','绘画'],['art','艺术'],['nature','自然'],['fx','特效'],['custom','自定义']];
 const BRUSHES = [
-  {id:'pencil', name:'铅笔',     tip:'pencil',  spacing:.12, flow:.9,  pSize:.5,  pOpac:.7, taper:0,  rot:true,  size:6},
-  {id:'gpen',   name:'G笔',      tip:'hard',    spacing:.04, flow:1,   pSize:.9,  pOpac:0,  taper:.3, rot:false, size:8},
-  {id:'ink',    name:'勾线笔',   tip:'hard',    spacing:.04, flow:1,   pSize:.6,  pOpac:0,  taper:.5, rot:false, size:5},
-  {id:'mono',   name:'签字笔',   tip:'hard',    spacing:.04, flow:1,   pSize:0,   pOpac:0,  taper:0,  rot:false, size:6},
-  {id:'marker', name:'马克笔',   tip:'hardsoft',spacing:.05, flow:1,   pSize:0,   pOpac:0,  taper:0,  rot:false, size:24, opacity:.55},
-  {id:'air',    name:'喷枪',     tip:'soft',    spacing:.06, flow:.07, pSize:.2,  pOpac:.8, taper:0,  rot:false, size:90},
-  {id:'softr',  name:'柔边圆',   tip:'soft2',   spacing:.05, flow:.3,  pSize:.5,  pOpac:.5, taper:0,  rot:false, size:40},
-  {id:'water',  name:'水彩',     tip:'wet',     spacing:.07, flow:.16, pSize:.4,  pOpac:.6, taper:0,  rot:true,  size:50, opacity:.8},
-  {id:'oil',    name:'厚涂',     tip:'bristle', spacing:.05, flow:.7,  pSize:.4,  pOpac:.4, taper:0,  rot:true,  size:36},
-  {id:'crayon', name:'蜡笔',     tip:'grain',   spacing:.09, flow:.85, pSize:.4,  pOpac:.3, taper:0,  rot:true,  size:18},
-  {id:'callig', name:'书法',     tip:'flat',    spacing:.02, flow:1,   pSize:.7,  pOpac:0,  taper:.4, rot:false, size:22},
-  {id:'chalk',  name:'粉笔',     tip:'chalk',   spacing:.08, flow:.9,  pSize:.3,  pOpac:.3, taper:0,  rot:true,  size:20},
-  {id:'spray',  name:'喷溅',     tip:'spray',   spacing:.25, flow:1,   pSize:.3,  pOpac:0,  taper:0,  rot:true,  size:60},
-  {id:'star',   name:'星星',     tip:'star',    spacing:1.6, flow:1,   pSize:.3,  pOpac:0,  taper:0,  rot:true,  size:24, scatter:1.2, sizeJit:.6},
-  {id:'pixel',  name:'像素笔',   tip:'square',  spacing:.5,  flow:1,   pSize:0,   pOpac:0,  taper:0,  rot:false, size:1},
+  {id:'pencil', cat:'sketch', name:'铅笔',   tip:'pencil',  spacing:.12, flow:.9,  pSize:.5,  pOpac:.7, taper:0,  rot:true,  size:6},
+  {id:'hb',     cat:'sketch', name:'HB 自动铅笔', tip:'pencil', spacing:.1, flow:.6, pSize:.2, pOpac:.8, taper:0, rot:true, size:3},
+  {id:'charcoal',cat:'sketch',name:'炭笔',   tip:'charcoal',spacing:.08, flow:.8,  pSize:.4,  pOpac:.5, taper:0,  rot:false, dir:true, size:24},
+  {id:'crayon', cat:'sketch', name:'蜡笔',   tip:'grain',   spacing:.09, flow:.85, pSize:.4,  pOpac:.3, taper:0,  rot:true,  size:18},
+  {id:'chalk',  cat:'sketch', name:'粉笔',   tip:'chalk',   spacing:.08, flow:.9,  pSize:.3,  pOpac:.3, taper:0,  rot:true,  size:20},
+  {id:'gpen',   cat:'ink',    name:'G笔',    tip:'hard',    spacing:.04, flow:1,   pSize:.9,  pOpac:0,  taper:.3, rot:false, size:8},
+  {id:'ink',    cat:'ink',    name:'勾线笔', tip:'hard',    spacing:.04, flow:1,   pSize:.6,  pOpac:0,  taper:.5, rot:false, size:5},
+  {id:'mono',   cat:'ink',    name:'签字笔', tip:'hard',    spacing:.04, flow:1,   pSize:0,   pOpac:0,  taper:0,  rot:false, size:6},
+  {id:'tech',   cat:'ink',    name:'针管笔', tip:'hard',    spacing:.03, flow:1,   pSize:.15, pOpac:0,  taper:0,  rot:false, size:2.5},
+  {id:'callig', cat:'ink',    name:'书法',   tip:'flat',    spacing:.02, flow:1,   pSize:.7,  pOpac:0,  taper:.4, rot:false, size:22},
+  {id:'brushpen',cat:'ink',   name:'毛笔',   tip:'dry',     spacing:.03, flow:.9,  pSize:.95, pOpac:.2, taper:.5, rot:false, dir:true, size:30},
+  {id:'marker', cat:'paint',  name:'马克笔', tip:'hardsoft',spacing:.05, flow:1,   pSize:0,   pOpac:0,  taper:0,  rot:false, size:24, opacity:.55},
+  {id:'air',    cat:'paint',  name:'喷枪',   tip:'soft',    spacing:.06, flow:.07, pSize:.2,  pOpac:.8, taper:0,  rot:false, size:90},
+  {id:'softr',  cat:'paint',  name:'柔边圆', tip:'soft2',   spacing:.05, flow:.3,  pSize:.5,  pOpac:.5, taper:0,  rot:false, size:40},
+  {id:'water',  cat:'paint',  name:'水彩',   tip:'wet',     spacing:.07, flow:.16, pSize:.4,  pOpac:.6, taper:0,  rot:true,  size:50, opacity:.8},
+  {id:'oil',    cat:'paint',  name:'厚涂',   tip:'bristle', spacing:.05, flow:.7,  pSize:.4,  pOpac:.4, taper:0,  rot:true,  size:36},
+  {id:'flatb',  cat:'paint',  name:'平头刷', tip:'charcoal',spacing:.03, flow:.9,  pSize:.3,  pOpac:.3, taper:0,  rot:false, dir:true, size:40},
+  {id:'spray',  cat:'art',    name:'喷溅',   tip:'spray',   spacing:.25, flow:1,   pSize:.3,  pOpac:0,  taper:0,  rot:true,  size:60},
+  {id:'tone',   cat:'art',    name:'网点',   tip:'tone',    spacing:.1,  flow:1,   pSize:0,   pOpac:.5, taper:0,  rot:false, size:60},
+  {id:'hair',   cat:'art',    name:'毛发',   tip:'hair',    spacing:.25, flow:.8,  pSize:.4,  pOpac:.3, taper:0,  rot:true,  dir:true, size:40},
+  {id:'pixel',  cat:'art',    name:'像素笔', tip:'square',  spacing:.5,  flow:1,   pSize:0,   pOpac:0,  taper:0,  rot:false, size:1},
+  {id:'leaf',   cat:'nature', name:'树叶',   tip:'leaf',    spacing:.7,  flow:1,   pSize:.3,  pOpac:0,  taper:0,  rot:true,  size:40, scatter:.8, sizeJit:.5, hueJit:18, preview:'#7ed957'},
+  {id:'grass',  cat:'nature', name:'草丛',   tip:'grass',   spacing:.35, flow:1,   pSize:.3,  pOpac:0,  taper:0,  rot:false, size:60, scatter:.25, sizeJit:.4, hueJit:12, preview:'#4fbf5a'},
+  {id:'cloud',  cat:'nature', name:'云朵',   tip:'cloud',   spacing:.18, flow:.35, pSize:.3,  pOpac:.3, taper:0,  rot:true,  size:120, sizeJit:.3, preview:'#cde7ff'},
+  {id:'snow',   cat:'nature', name:'雪花',   tip:'snow',    spacing:1.8, flow:1,   pSize:.2,  pOpac:0,  taper:0,  rot:true,  size:28, scatter:1.5, sizeJit:.6},
+  {id:'neon',   cat:'fx',     name:'霓虹灯', tip:'hard',    spacing:.05, flow:1,   pSize:.3,  pOpac:0,  taper:0,  rot:false, size:10, neon:true, preview:'#ff6cab'},
+  {id:'rainbow',cat:'fx',     name:'彩虹笔', tip:'hard',    spacing:.04, flow:1,   pSize:.5,  pOpac:0,  taper:0,  rot:false, size:16, hueCycle:.6},
+  {id:'bokeh',  cat:'fx',     name:'光斑',   tip:'bokeh',   spacing:1.2, flow:.8,  pSize:.2,  pOpac:.3, taper:0,  rot:false, size:50, scatter:1.6, sizeJit:.7, hueJit:25, preview:'#ffc23d'},
+  {id:'sparkle',cat:'fx',     name:'闪光',   tip:'sparkle', spacing:1.6, flow:1,   pSize:.2,  pOpac:0,  taper:0,  rot:false, size:36, scatter:1.4, sizeJit:.7, preview:'#fff3c4'},
+  {id:'star',   cat:'fx',     name:'星星',   tip:'star',    spacing:1.6, flow:1,   pSize:.3,  pOpac:0,  taper:0,  rot:true,  size:24, scatter:1.2, sizeJit:.6, preview:'#ffe86b'},
+  {id:'heart',  cat:'fx',     name:'爱心',   tip:'heart',   spacing:1.5, flow:1,   pSize:.3,  pOpac:0,  taper:0,  rot:false, size:26, scatter:1.2, sizeJit:.5, hueJit:10, preview:'#ff6cab'},
 ];
-const BR = Object.fromEntries(BRUSHES.map(b => [b.id, b]));
+let BR = Object.fromEntries(BRUSHES.map(b => [b.id, b]));
+function rebuildBR(){ BR = Object.fromEntries(BRUSHES.map(b => [b.id, b])); }
 
 const S = {
   tool:'brush', prevTool:'brush',
@@ -83,19 +104,21 @@ const S = {
     brush:{brush:'gpen', size:8, opacity:1},
     eraser:{brush:'softr', size:40, opacity:1},
     smudge:{brush:'softr', size:40, opacity:1, strength:.6},
+    liquify:{brush:'softr', size:160, opacity:.5},
   },
   bset:{}, // 每支笔刷的自定义参数
   smoothing:.35,
   sym:'off', fillTol:30, fillAll:true, fillGap:1,
   shape:'line', shapeFill:false, selMode:'rect', textSize:48,
-  prefs:{penOnly:false, tapUndo:true, longPick:true, leftHand:false},
+  prefs:{penOnly:false, tapUndo:true, longPick:true, leftHand:false, quickShape:true, timelapse:true},
+  guide:{mode:'off'}, liqMode:'push', grad:{type:'linear', mode:'fg2clear'}, brushCat:null,
   recent:[], favs:[], grid:false,
 };
 function loadPrefs(){ try{ const p = JSON.parse(localStorage.getItem('ps-prefs')||'{}');
   for (const k of ['color','tools','bset','smoothing','prefs','recent','favs','sym','fillTol','fillAll','shapeFill','textSize']) if (p[k]!==undefined) S[k] = (typeof S[k]==='object' && !Array.isArray(S[k])) ? Object.assign(S[k], p[k]) : p[k];
   S.sym = 'off'; S.hsv = rgbToHsv(...hexToRgb(S.color)); }catch(e){} }
 let prefT; function savePrefs(){ clearTimeout(prefT); prefT = setTimeout(()=>{ try{ localStorage.setItem('ps-prefs', JSON.stringify({color:S.color,tools:S.tools,bset:S.bset,smoothing:S.smoothing,prefs:S.prefs,recent:S.recent,favs:S.favs,fillTol:S.fillTol,fillAll:S.fillAll,shapeFill:S.shapeFill,textSize:S.textSize})); }catch(e){} }, 400); }
-function brushParams(id){ return Object.assign({}, BR[id], S.bset[id]||{}); }
+function brushParams(id){ return Object.assign({}, BR[id] || BR.gpen, S.bset[id]||{}); }
 function TS(){ return S.tools[S.tool] || S.tools.brush; } // 当前工具设置
 
 /* ---------------- 文档 ---------------- */
@@ -122,7 +145,7 @@ function updMatrix(){ M = new DOMMatrix().translate(V.x, V.y).rotate(V.r).scale(
 function toDoc(cx, cy){ const p = MI.transformPoint(new DOMPoint(cx, cy)); return {x:p.x, y:p.y}; }
 function toScreen(x, y){ const p = M.transformPoint(new DOMPoint(x, y)); return {x:p.x, y:p.y}; }
 function resizeView(){ const r = view.getBoundingClientRect(); view.width = Math.round(r.width*DPR); view.height = Math.round(r.height*DPR); requestRender(); }
-function fitView(){ const w = view.clientWidth, h = view.clientHeight; const top = 60, pad = 30;
+function fitView(){ const w = view.clientWidth, h = view.clientHeight; const top = (document.querySelector('.topbar')?.offsetHeight || 60), pad = 30;
   V.s = Math.min((w-pad*2-60)/D.w, (h-top-pad*2)/D.h); V.r = 0; V.flip = false;
   V.x = (w - D.w*V.s)/2 + 20; V.y = top + (h - top - D.h*V.s)/2; updMatrix(); requestRender(); }
 function setView100(){ const c = toDoc(view.clientWidth/2, view.clientHeight/2); V.s = 1; V.r = 0; updMatrix(); const p = toScreen(c.x,c.y); V.x += view.clientWidth/2-p.x; V.y += view.clientHeight/2-p.y; updMatrix(); requestRender(); }

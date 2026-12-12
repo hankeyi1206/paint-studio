@@ -1,14 +1,17 @@
 /* ---------------- 本地存储（IndexedDB） ---------------- */
 const DB = {
   db:null,
-  open(){ if (this.db) return Promise.resolve(this.db); return new Promise((res, rej) => { const r = indexedDB.open('paint-studio', 1);
-    r.onupgradeneeded = () => { const d = r.result; d.createObjectStore('docs', {keyPath:'id'}); d.createObjectStore('meta', {keyPath:'id'}); };
+  open(){ if (this.db) return Promise.resolve(this.db); return new Promise((res, rej) => { const r = indexedDB.open('paint-studio', 2);
+    r.onupgradeneeded = () => { const d = r.result; if (!d.objectStoreNames.contains('docs')) d.createObjectStore('docs', {keyPath:'id'}); if (!d.objectStoreNames.contains('meta')) d.createObjectStore('meta', {keyPath:'id'});
+      if (!d.objectStoreNames.contains('frames')){ const f = d.createObjectStore('frames', {keyPath:'k'}); f.createIndex('doc', 'doc'); } };
     r.onsuccess = () => { this.db = r.result; res(this.db); }; r.onerror = () => rej(r.error); }); },
   async tx(store, mode, fn){ const d = await this.open(); return new Promise((res, rej) => { const t = d.transaction(store, mode), s = t.objectStore(store); const r = fn(s); t.oncomplete = () => res(r && r.result); t.onerror = () => rej(t.error); }); },
   put(store, v){ return this.tx(store, 'readwrite', s => s.put(v)); },
   get(store, k){ return this.tx(store, 'readonly', s => s.get(k)); },
   del(store, k){ return this.tx(store, 'readwrite', s => s.delete(k)); },
   all(store){ return this.tx(store, 'readonly', s => s.getAll()); },
+  byDoc(id){ return this.tx('frames', 'readonly', s => s.index('doc').getAll(id)); },
+  async delFrames(id){ const d = await this.open(); return new Promise(res => { const t = d.transaction('frames','readwrite'), ix = t.objectStore('frames').index('doc'); const c = ix.openKeyCursor(IDBKeyRange.only(id)); c.onsuccess = () => { const cur = c.result; if (cur){ t.objectStore('frames').delete(cur.primaryKey); cur.continue(); } }; t.oncomplete = res; t.onerror = res; }); },
 };
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(()=>{});
 const toBlob = (c, type='image/png', q) => new Promise(r => c.toBlob(r, type, q));
@@ -68,7 +71,7 @@ function docMenu(m){
   $('#modalCard h3').textContent = m.name;
   $('#dmRen').onclick = async () => { const n = prompt('作品名称', m.name); if (n && n.trim()){ const d = await DB.get('docs', m.id); d.name = m.name = n.trim().slice(0,40); await DB.put('docs', d); await DB.put('meta', m); } closeModal(); renderGallery(); };
   $('#dmDup').onclick = async () => { const d = await DB.get('docs', m.id), id = uid(), t = Date.now(); d.id = id; d.name = m.name + ' 副本'; d.updated = t; await DB.put('docs', d); await DB.put('meta', {...m, id, name:d.name, updated:t, created:t}); closeModal(); renderGallery(); };
-  $('#dmDel').onclick = async () => { if (!confirm(`确定删除「${m.name}」？删除后无法恢复。`)) return; await DB.del('docs', m.id); await DB.del('meta', m.id); closeModal(); renderGallery(); };
+  $('#dmDel').onclick = async () => { if (!confirm(`确定删除「${m.name}」？删除后无法恢复。`)) return; await DB.del('docs', m.id); await DB.del('meta', m.id); DB.delFrames(m.id); closeModal(); renderGallery(); };
 }
 function enterEditor(){
   $('#gallery').classList.add('hidden'); $('#editor').classList.remove('hidden');
@@ -210,7 +213,9 @@ function resizeDialog(){
 }
 
 /* ---------------- 设置 ---------------- */
-function syncPrefsUI(){ $('#prefPen').checked = S.prefs.penOnly; $('#prefTap').checked = S.prefs.tapUndo; $('#prefLong').checked = S.prefs.longPick; $('#prefLeft').checked = S.prefs.leftHand; }
+function syncPrefsUI(){ $('#prefQuick').checked = S.prefs.quickShape; $('#prefTl').checked = S.prefs.timelapse; $('#prefPen').checked = S.prefs.penOnly; $('#prefTap').checked = S.prefs.tapUndo; $('#prefLong').checked = S.prefs.longPick; $('#prefLeft').checked = S.prefs.leftHand; }
+$('#prefQuick').onchange = e => { S.prefs.quickShape = e.target.checked; savePrefs(); };
+$('#prefTl').onchange = e => { S.prefs.timelapse = e.target.checked; savePrefs(); };
 $('#prefPen').onchange = e => { S.prefs.penOnly = e.target.checked; savePrefs(); };
 $('#prefTap').onchange = e => { S.prefs.tapUndo = e.target.checked; savePrefs(); };
 $('#prefLong').onchange = e => { S.prefs.longPick = e.target.checked; savePrefs(); };
@@ -256,14 +261,3 @@ document.addEventListener('keydown', e => {
 });
 document.addEventListener('keyup', e => { if (e.key === ' ') spaceDown = false; });
 
-/* ---------------- 启动 ---------------- */
-window.addEventListener('resize', () => { if (D) resizeView(); });
-loadPrefs(); applyHand(); $('#bColor span').style.background = S.color;
-renderGallery();
-(function installTip(){
-  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  const standalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
-  if (ios && !standalone && !localStorage.getItem('ps-install')) $('#installTip').classList.remove('hidden');
-  $('#installClose').onclick = () => { localStorage.setItem('ps-install','1'); $('#installTip').classList.add('hidden'); };
-})();
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(()=>{});

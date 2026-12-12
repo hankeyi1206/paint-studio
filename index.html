@@ -48,7 +48,10 @@
       <button class="ib tool" data-tool="transform" title="变换" data-i="move"></button>
       <button class="ib tool" data-tool="shape" title="形状" data-i="shape"></button>
       <button class="ib tool" data-tool="text" title="文字" data-i="text"></button>
+      <button class="ib tool" data-tool="liquify" title="液化" data-i="liq"></button>
+      <button class="ib tool" data-tool="gradient" title="渐变" data-i="grad"></button>
       <button class="ib" id="bSym" title="对称" data-i="sym"></button>
+      <button class="ib" id="bGuide" title="透视尺 / 辅助线" data-i="persp"></button>
     </div>
     <div class="tb-right">
       <button class="ib tool" data-tool="brush" title="画笔 (B)" data-i="brush"></button>
@@ -101,6 +104,7 @@
       <canvas id="cHue" width="520" height="36"></canvas>
     </div>
     <div class="hexrow"><span>#</span><input id="cHex" maxlength="6" spellcheck="false" autocomplete="off"><button class="btn sm" id="cAddSw">收藏</button></div>
+    <div class="sw-title">配色推荐</div><div id="cHarm" class="swatches"></div>
     <div class="sw-title">最近</div><div id="cRecent" class="swatches"></div>
     <div class="sw-title">色卡</div><div id="cSwatches" class="swatches"></div>
   </div>
@@ -144,6 +148,17 @@
       <button data-adj="gray">去色</button>
       <button data-adj="lineart">线稿提取（去白底）</button>
       <button data-adj="colorize">单色上色（线稿变色）</button>
+      <button data-adj="levels">色阶</button>
+      <button data-adj="cbal">色彩平衡</button>
+      <button data-adj="gradmap">渐变映射（上一个色 → 当前色）</button>
+      <button data-adj="posterize">色调分离</button>
+      <button data-adj="threshold">阈值（黑白）</button>
+      <button data-adj="glow">发光 / 泛光</button>
+      <button data-adj="motion">动态模糊</button>
+      <button data-adj="chroma">色差（故障风）</button>
+      <button data-adj="halftone">半调网点</button>
+      <button data-adj="vignette">暗角</button>
+      <button data-adj="edges">照片转线稿</button>
     </div>
   </div>
 
@@ -153,7 +168,9 @@
       <button data-m="exportPng">导出 PNG</button>
       <button data-m="exportJpg">导出 JPG</button>
       <button data-m="exportPsd">导出 PSD（保留图层）</button>
+      <button data-m="export2x">导出 2 倍高清 PNG</button>
       <button data-m="exportLayer">导出当前图层 PNG</button>
+      <button data-m="timelapse">导出缩时录像（视频）</button>
       <button data-m="importLayer">导入图片为新图层</button>
       <button data-m="rename">重命名作品</button>
       <hr>
@@ -172,6 +189,8 @@
       <label class="tgl"><input type="checkbox" id="prefTap"> 双指点按撤销、三指点按重做</label>
       <label class="tgl"><input type="checkbox" id="prefLong"> 长按画布吸取颜色</label>
       <label class="tgl"><input type="checkbox" id="prefLeft"> 侧边栏放右边（左撇子）</label>
+      <label class="tgl"><input type="checkbox" id="prefQuick"> 速写成形：画完停住不抬笔，自动变成直线 / 椭圆</label>
+      <label class="tgl"><input type="checkbox" id="prefTl"> 录制缩时录像</label>
       <hr>
       <button data-m="help">手势与快捷键</button>
     </div>
@@ -188,6 +207,20 @@
       <button class="chip" data-sym="r8">万花筒 8</button>
       <button class="chip" data-sym="r12">万花筒 12</button>
     </div>
+  </div>
+
+  <div id="pGuide" class="panel left hidden">
+    <div class="p-head"><b>透视尺 / 辅助线</b></div>
+    <div class="chips wrap" id="guideChips">
+      <button class="chip" data-g="off">关闭</button>
+      <button class="chip" data-g="line">直线锁定</button>
+      <button class="chip" data-g="grid">横竖 45°</button>
+      <button class="chip" data-g="1p">一点透视</button>
+      <button class="chip" data-g="2p">两点透视</button>
+      <button class="chip" data-g="3p">三点透视</button>
+    </div>
+    <p class="muted" style="margin:10px 0 6px">开启后笔画会自动吸附到辅助线方向。</p>
+    <div class="chips"><button class="chip" id="gEdit">拖动调整消失点</button><button class="chip" id="gReset">重置消失点</button></div>
   </div>
 
   <!-- 参考图 -->
