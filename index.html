@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>画境 Paint Studio</title>
+<meta name="description" content="永久免费的网页画板：图层、压感笔刷、对称、选区、变换、PSD 导出，可添加到主屏幕离线使用。">
+<meta name="theme-color" content="#16161c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="画境">
+<meta name="format-detection" content="telephone=no">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ============ 画廊 ============ -->
+<section id="gallery" class="screen">
+  <header class="g-head">
+    <div class="brand"><img src="icons/icon-192.png" alt=""><div><b>画境</b><small>Paint Studio · 永久免费</small></div></div>
+    <div class="g-actions">
+      <button class="btn ghost" id="gImport">导入图片</button>
+      <button class="btn primary" id="gNew">＋ 新建画布</button>
+    </div>
+  </header>
+  <div id="installTip" class="install-tip hidden">
+    在 Safari 里点 <b>分享</b> 按钮 → <b>添加到主屏幕</b>，即可像 App 一样全屏、离线使用。<button id="installClose">知道了</button>
+  </div>
+  <div id="gGrid" class="g-grid"></div>
+  <p class="g-empty hidden" id="gEmpty">还没有作品，点「新建画布」开始画画吧 ✨</p>
+  <footer class="g-foot">作品只保存在本机浏览器里 · 开源免费 · <a href="https://github.com/hankeyi1206/paint-studio" target="_blank" rel="noopener">GitHub</a></footer>
+</section>
+
+<!-- ============ 画布编辑 ============ -->
+<section id="editor" class="screen hidden">
+  <canvas id="view"></canvas>
+
+  <div class="topbar">
+    <div class="tb-left">
+      <button class="ib" id="bGallery" title="画廊" data-i="grid"></button>
+      <button class="ib" id="bMenu" title="菜单" data-i="menu"></button>
+      <button class="ib" id="bAdjust" title="调整" data-i="wand"></button>
+      <button class="ib tool" data-tool="select" title="选区" data-i="select"></button>
+      <button class="ib tool" data-tool="transform" title="变换" data-i="move"></button>
+      <button class="ib tool" data-tool="shape" title="形状" data-i="shape"></button>
+      <button class="ib tool" data-tool="text" title="文字" data-i="text"></button>
+      <button class="ib" id="bSym" title="对称" data-i="sym"></button>
+    </div>
+    <div class="tb-right">
+      <button class="ib tool" data-tool="brush" title="画笔 (B)" data-i="brush"></button>
+      <button class="ib tool" data-tool="smudge" title="涂抹 (S)" data-i="smudge"></button>
+      <button class="ib tool" data-tool="eraser" title="橡皮 (E)" data-i="eraser"></button>
+      <button class="ib tool" data-tool="fill" title="油漆桶 (G)" data-i="bucket"></button>
+      <button class="ib tool" data-tool="picker" title="吸管 (I)" data-i="picker"></button>
+      <button class="ib" id="bLayers" title="图层" data-i="layers"></button>
+      <button id="bColor" class="color-btn" title="颜色"><span></span></button>
+    </div>
+  </div>
+
+  <div class="sidebar">
+    <div class="vslider" id="sSize"><div class="fill"></div><span class="lbl"></span></div>
+    <button class="ib sm" id="bPickQuick" title="吸管" data-i="picker"></button>
+    <div class="vslider" id="sOpac"><div class="fill"></div><span class="lbl"></span></div>
+    <button class="ib sm" id="bUndo" title="撤销" data-i="undo"></button>
+    <button class="ib sm" id="bRedo" title="重做" data-i="redo"></button>
+  </div>
+
+  <div id="bubble" class="bubble hidden"></div>
+  <div id="toast" class="toast hidden"></div>
+
+  <!-- 上下文工具条 -->
+  <div id="ctxbar" class="ctxbar hidden"></div>
+
+  <!-- 弹出面板 -->
+  <div id="pBrush" class="panel right hidden">
+    <div class="p-head"><b id="pBrushTitle">画笔库</b></div>
+    <div id="brushList" class="brush-list"></div>
+    <div class="p-sec">
+      <label class="row">手抖修正 <input type="range" id="rSmooth" min="0" max="0.95" step="0.01"><span id="vSmooth"></span></label>
+      <label class="row">间距 <input type="range" id="rSpacing" min="0.01" max="1" step="0.01"><span id="vSpacing"></span></label>
+      <label class="row">流量 <input type="range" id="rFlow" min="0.01" max="1" step="0.01"><span id="vFlow"></span></label>
+      <label class="row">压感→粗细 <input type="range" id="rPSize" min="0" max="1" step="0.01"><span id="vPSize"></span></label>
+      <label class="row">压感→透明 <input type="range" id="rPOpac" min="0" max="1" step="0.01"><span id="vPOpac"></span></label>
+      <label class="row">起收笔 <input type="range" id="rTaper" min="0" max="1" step="0.01"><span id="vTaper"></span></label>
+      <label class="row" id="smudgeRow">涂抹强度 <input type="range" id="rStrength" min="0.05" max="1" step="0.01"><span id="vStrength"></span></label>
+    </div>
+  </div>
+
+  <div id="pColor" class="panel right hidden">
+    <div class="p-head"><b>颜色</b><div class="cmp"><span id="cPrev" title="上一个颜色"></span><span id="cCur"></span></div></div>
+    <div class="color-tabs"><button data-ct="wheel" class="on">色环</button><button data-ct="box">色板</button></div>
+    <div id="ctWheel">
+      <div class="wheel-wrap"><canvas id="cWheel" width="480" height="480"></canvas></div>
+    </div>
+    <div id="ctBox" class="hidden">
+      <canvas id="cSV" width="520" height="340"></canvas>
+      <canvas id="cHue" width="520" height="36"></canvas>
+    </div>
+    <div class="hexrow"><span>#</span><input id="cHex" maxlength="6" spellcheck="false" autocomplete="off"><button class="btn sm" id="cAddSw">收藏</button></div>
+    <div class="sw-title">最近</div><div id="cRecent" class="swatches"></div>
+    <div class="sw-title">色卡</div><div id="cSwatches" class="swatches"></div>
+  </div>
+
+  <div id="pLayers" class="panel right hidden">
+    <div class="p-head"><b>图层</b><span id="layerCount" class="muted"></span>
+      <div class="p-head-btns">
+        <button class="ib sm" id="lAdd" title="新建图层" data-i="plus"></button>
+        <button class="ib sm" id="lDup" title="复制图层" data-i="copy"></button>
+        <button class="ib sm" id="lMerge" title="向下合并" data-i="merge"></button>
+        <button class="ib sm" id="lDel" title="删除图层" data-i="trash"></button>
+      </div>
+    </div>
+    <div id="layerList" class="layer-list"></div>
+    <div class="p-sec" id="layerProps">
+      <label class="row">不透明度 <input type="range" id="lOpac" min="0" max="100" step="1"><span id="vLOpac"></span></label>
+      <label class="row">混合模式 <select id="lBlend"></select></label>
+      <div class="chips">
+        <button class="chip" id="lAlpha">锁定透明</button>
+        <button class="chip" id="lClip">剪贴蒙版</button>
+        <button class="chip" id="lLock">锁定图层</button>
+        <button class="chip" id="lClear">清空</button>
+        <button class="chip" id="lFillLayer">填充前景色</button>
+        <button class="chip" id="lUp">上移</button>
+        <button class="chip" id="lDown">下移</button>
+      </div>
+    </div>
+    <div class="bg-row"><span>背景</span><input type="color" id="bgColor"><button class="chip" id="bgToggle">透明背景</button></div>
+  </div>
+
+  <div id="pAdjust" class="panel left hidden">
+    <div class="p-head"><b>调整（当前图层）</b></div>
+    <div class="menu-list">
+      <button data-adj="hsl">色相 / 饱和度 / 明度</button>
+      <button data-adj="bc">亮度 / 对比度</button>
+      <button data-adj="blur">高斯模糊</button>
+      <button data-adj="sharpen">锐化</button>
+      <button data-adj="noise">杂色</button>
+      <button data-adj="mosaic">马赛克</button>
+      <button data-adj="invert">反相</button>
+      <button data-adj="gray">去色</button>
+      <button data-adj="lineart">线稿提取（去白底）</button>
+      <button data-adj="colorize">单色上色（线稿变色）</button>
+    </div>
+  </div>
+
+  <div id="pMenu" class="panel left hidden">
+    <div class="p-head"><b>菜单</b></div>
+    <div class="menu-list">
+      <button data-m="exportPng">导出 PNG</button>
+      <button data-m="exportJpg">导出 JPG</button>
+      <button data-m="exportPsd">导出 PSD（保留图层）</button>
+      <button data-m="exportLayer">导出当前图层 PNG</button>
+      <button data-m="importLayer">导入图片为新图层</button>
+      <button data-m="rename">重命名作品</button>
+      <hr>
+      <button data-m="flipH">画布水平翻转</button>
+      <button data-m="flipV">画布垂直翻转</button>
+      <button data-m="rotCW">画布顺时针旋转 90°</button>
+      <button data-m="resize">画布尺寸 / 裁剪</button>
+      <hr>
+      <button data-m="viewFlip">镜像视图（检查形）</button>
+      <button data-m="viewFit">适应屏幕</button>
+      <button data-m="view100">实际像素 100%</button>
+      <button data-m="grid">显示 / 隐藏网格</button>
+      <button data-m="ref">参考图窗口</button>
+      <hr>
+      <label class="tgl"><input type="checkbox" id="prefPen"> 仅 Apple Pencil / 手写笔绘画（手指只用来手势）</label>
+      <label class="tgl"><input type="checkbox" id="prefTap"> 双指点按撤销、三指点按重做</label>
+      <label class="tgl"><input type="checkbox" id="prefLong"> 长按画布吸取颜色</label>
+      <label class="tgl"><input type="checkbox" id="prefLeft"> 侧边栏放右边（左撇子）</label>
+      <hr>
+      <button data-m="help">手势与快捷键</button>
+    </div>
+  </div>
+
+  <div id="pSym" class="panel left hidden">
+    <div class="p-head"><b>对称绘画</b></div>
+    <div class="chips wrap" id="symChips">
+      <button class="chip" data-sym="off">关闭</button>
+      <button class="chip" data-sym="v">左右对称</button>
+      <button class="chip" data-sym="h">上下对称</button>
+      <button class="chip" data-sym="q">四向对称</button>
+      <button class="chip" data-sym="r6">万花筒 6</button>
+      <button class="chip" data-sym="r8">万花筒 8</button>
+      <button class="chip" data-sym="r12">万花筒 12</button>
+    </div>
+  </div>
+
+  <!-- 参考图 -->
+  <div id="refWin" class="refwin hidden"><div class="ref-bar"><span>参考图</span><button id="refLoad">换图</button><button id="refClose">✕</button></div><img id="refImg" alt=""><div class="ref-resize"></div></div>
+</section>
+
+<!-- 对话框 -->
+<div id="modal" class="modal hidden"><div class="modal-card" id="modalCard"></div></div>
+
+<input type="file" id="fileIn" accept="image/*" hidden>
+<script src="app.js"></script>
+</body>
+</html>
